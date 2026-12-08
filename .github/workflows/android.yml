@@ -16,6 +16,26 @@ jobs:
 
       - name: Extract project
         run: unzip Maw3idiAndroid.zip -d .
+      - name: Fix JVM target compatibility
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("Maw3idiAndroid/app/build.gradle.kts")
+          s = p.read_text()
+          old = "    buildFeatures { compose = true }"
+          new = """    compileOptions {
+              sourceCompatibility = JavaVersion.VERSION_17
+              targetCompatibility = JavaVersion.VERSION_17
+          }
+          kotlinOptions {
+              jvmTarget = "17"
+          }
+          buildFeatures { compose = true }"""
+          if old not in s:
+              raise SystemExit("Could not find buildFeatures line")
+          p.write_text(s.replace(old, new, 1))
+          PY
+
 
       - name: Setup Java
         uses: actions/setup-java@v4
